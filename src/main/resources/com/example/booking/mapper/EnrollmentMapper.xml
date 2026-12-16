@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.example.booking.mapper.EnrollmentMapper">
+
+
+    <select id="selectByStudentAndCourse" resultType="com.example.booking.entity.Enrollment">
+        select *
+        from enrollment
+        where student_id = #{studentId}
+          and course_id = #{courseId}
+    </select>
+
+    <select id="countTimeConflict" resultType="int">
+        SELECT COUNT(*)
+        FROM enrollment e
+                 INNER JOIN course c ON e.course_id = c.id
+        WHERE e.student_id = #{studentId}
+          AND e.status = 'SELECTED'
+          AND e.course_id != #{courseId}
+          AND c.day_of_week = #{dayOfWeek}
+          AND c.start_time &lt; #{endTime}
+          AND c.end_time &gt; #{startTime}
+    </select>
+
+    <select id="selectByStudent" resultType="com.example.booking.vo.EnrollmentVO">
+        SELECT e.id        AS enrollment_id,
+               c.id        AS course_id,
+               c.code,
+               c.name,
+               u.real_name AS teacher_name,
+               c.credit,
+               c.day_of_week,
+               c.start_time,
+               c.end_time,
+               c.location,
+               e.status
+        FROM enrollment e
+                 JOIN course c ON c.id = e.course_id
+                 LEFT JOIN user u ON u.id = c.teacher_id
+        WHERE e.student_id = #{studentId}
+          AND e.status = 'SELECTED'
+        ORDER BY c.day_of_week, c.start_time
+
+    </select>
+
+    <select id="selectByCourse" resultType="com.example.booking.vo.CourseStudentVO">
+        <!-- VO 里叫 selectedAt，所以这里必须起别名，否则 created_at 只会映射到不存在的 createdAt -->
+        select e.student_id, u.username, u.real_name, e.created_at as selected_at
+        from enrollment e
+                 left join user u on e.student_id = u.id
+        where e.course_id = #{courseId}
+          and e.status = 'SELECTED'
+    </select>
+
+    <select id="selectAllPage" resultType="com.example.booking.vo.EnrollmentVO">
+        SELECT e.id AS enrollment_id,
+               u.username,
+               u.real_name,
+               c.code,
+               c.name,
+               e.status,
+               e.created_at
+        FROM enrollment e
+                 JOIN user u ON u.id = e.student_id
+                 JOIN course c ON c.id = e.course_id
+        ORDER BY e.id DESC
+
+    </select>
+
+
+    <update id="markSelected">
+        UPDATE enrollment
+        SET status = 'SELECTED',
+            dropped_at = NULL
+        WHERE id = #{id}
+          AND status = 'DROPPED'
+    </update>
+
+    <update id="markDropped">
+        UPDATE enrollment
+        SET status = 'DROPPED',
+            dropped_at = NOW()
+        WHERE id = #{id}
+          AND status = 'SELECTED'
+    </update>
+
+
+
+</mapper>

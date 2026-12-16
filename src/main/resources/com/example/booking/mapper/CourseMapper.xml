@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.example.booking.mapper.CourseMapper">
+
+
+
+    <update id="tryOccupySeat">
+        update course
+        set enrolled=enrolled + 1
+        where id = #{courseId}
+          and status = 'PUBLISHED'
+          and capacity > enrolled
+    </update>
+
+    <update id="releaseSeat">
+        update course
+        set enrolled=enrolled - 1
+        where id = #{courseId}
+          and enrolled > 0
+    </update>
+
+
+    <select id="selectEnrolledMismatch" resultType="com.example.booking.vo.CourseCheckVO">
+        <!--展示查询出来的结果-->
+        select c.id, c.code, c.name, c.enrolled, count(e.id) as actual
+        <!--左连接两个数据库，条件是课程是开启状态-->
+        from course c
+        left join enrollment e
+        on e.course_id = c.id
+        and e.status='SELECTED'
+        <!--GROUP BY里要包含所有非聚合列 或者能唯一决定它们的列 （比如主键）。-->
+        group by c.id, c.code, c.name, c.enrolled
+        HAVING c.enrolled != COUNT(e.id)
+    </select>
+
+    <select id="selectVOByTeacher" resultType="com.example.booking.vo.CourseVO">
+
+        select c.id,
+        c.code,
+        c.name,
+        c.credit,
+        c.capacity,
+        c.enrolled,
+        c.status,
+        c.semester,
+        c.day_of_week,
+        c.start_time,
+        c.end_time,
+        c.location,
+        c.created_at,
+        c.teacher_id,
+        u.real_name as teacherName,
+        c.capacity - c.enrolled as remaining
+        from course c
+        left join user u on c.teacher_id = u.id
+        <where>
+            <if test="teacherId != null">
+                and c.teacher_id = #{teacherId}
+            </if>
+        </where>
+
+
+    </select>
+    <select id="selectVOById" resultType="com.example.booking.vo.CourseVO">
+        select c.id,
+               c.code,
+               c.name,
+               c.credit,
+               c.capacity,
+               c.enrolled,
+               c.status,
+               c.semester,
+               c.day_of_week,
+               c.start_time,
+               c.end_time,
+               c.location,
+               c.created_at,
+               c.teacher_id,
+               u.real_name             as teacherName,
+               c.capacity - c.enrolled as remaining
+        from course c
+                 left join user u on c.teacher_id = u.id
+        where c.id = #{id}
+    </select>
+
+    <select id="selectPublishedVO" resultType="com.example.booking.vo.CourseVO">
+        select c.id,
+               c.code,
+               c.name,
+               c.credit,
+               c.capacity,
+               c.enrolled,
+               c.status,
+               c.semester,
+               c.day_of_week,
+               c.start_time,
+               c.end_time,
+               c.location,
+               c.created_at,
+               c.teacher_id,
+               u.real_name             as teacherName,
+               c.capacity - c.enrolled as remaining
+        from course c
+                 left join user u on c.teacher_id = u.id
+        where c.status = 'PUBLISHED'
+        <if test="keyword != null and keyword != ''">
+            and (c.name like concat('%', #{keyword}, '%')
+                 or c.code like concat('%', #{keyword}, '%'))
+        </if>
+        order by c.day_of_week, c.start_time
+    </select>
+
+</mapper>

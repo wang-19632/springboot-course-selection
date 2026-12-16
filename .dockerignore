@@ -1,0 +1,6 @@
+target/
+.git/
+*.md
+sql/
+frontend/
+answers/

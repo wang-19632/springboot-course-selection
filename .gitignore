@@ -1,0 +1,8 @@
+target/
+.idea/
+*.iml
+.DS_Store
+
+# 训练任务书与参考答案，不随仓库发布
+doc/
+answers/
